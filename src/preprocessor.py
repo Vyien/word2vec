@@ -11,8 +11,9 @@ class Preprocessor:
         self.current_offset = 0
         self.offsets = [0]
     
-    def preprocess(self, input_path: Path, output_path: Path, offsets_path: Path):
+    def preprocess(self, input_path: Path, output_path: Path, offsets_path: Path, vocab_path: Path):
         self.tokenizer.build_vocab(self._stream_lines(input_path))
+        self.tokenizer.save_vocab(vocab_path)
 
         with open(output_path, 'wb') as output_file:
             lines_buffer = []

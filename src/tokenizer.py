@@ -1,10 +1,11 @@
 import re
 from collections.abc import Iterable
 from collections import Counter
-
+from pathlib import Path
+import json
 
 class Tokenizer:
-    def __init__(self, min_count: int):
+    def __init__(self, min_count: int = 5):
         self.pattern = re.compile(r"[a-z0-9]+")
         self.min_count = min_count
 
@@ -33,3 +34,23 @@ class Tokenizer:
     def encode(self, text: str) -> list[int]:
         words = self._clean_and_split(text)
         return [self.word2idx[word] for word in words if word in self.word2idx]
+
+    def save_vocab(self, path: Path):
+        data = {
+            "min_count": self.min_count,
+            "vocab_size": self.vocab_size,
+            "word2idx": self.word2idx,
+            "idx2word": self.idx2word,
+            "word_counts": self.word_counts
+        }
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+    def load_vocab(self, path: Path):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            self.min_count = data["min_count"]
+            self.vocab_size = data["vocab_size"]
+            self.word2idx = data["word2idx"]
+            self.idx2word = {int(k): v for k, v in data["idx2word"].items()}
+            self.word_counts = {int(k): v for k, v in data["word_counts"].items()}
