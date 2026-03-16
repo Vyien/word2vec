@@ -1,0 +1,96 @@
+import time
+import numpy as np
+from pathlib import Path
+from tokenizer import Tokenizer
+from dataset import MemmapDataset
+from negativesampler import NegativeSampler
+from dataloader import DataLoader
+from model import SkipGramModel
+
+class Trainer:
+    def __init__(
+        self, 
+        bin_path: Path,
+        offsets_path: Path,
+        vocab_path: Path,
+        embeddings_path: Path, 
+        dim: int = 100, 
+        lr: float = 0.025, 
+        epochs: int = 3,
+        batch_size: int = 512,
+        num_negatives: int = 5,
+        window_size: int = 2,
+        negative_sampler_table_size: int = 10_000_000
+    ):
+
+        self.dim = dim
+        self.initial_lr = lr
+        self.epochs = epochs
+        self.batch_size = batch_size
+        self.num_negatives = num_negatives
+
+        self.bin_path = bin_path
+        self.offsets_path = offsets_path
+        self.vocab_path = vocab_path
+        
+        self.embeddings_path = embeddings_path
+        self.window_size = window_size
+        self.negative_sampler_table_size = negative_sampler_table_size
+
+    def train(self):
+        if not self.bin_path.exists():
+            raise FileNotFoundError(f"Missing file {self.bin_path}. Frist run preprocessor")
+
+        tokenizer = Tokenizer()
+        tokenizer.load_vocab(self.vocab_path)
+        
+        vocab_size = tokenizer.vocab_size
+        word_counts = tokenizer.word_counts
+        
+        dataset = MemmapDataset(self.bin_path, self.offsets_path, self.window_size)
+        sampler = NegativeSampler(word_counts, self.negative_sampler_table_size)
+        dataloader = DataLoader(
+            dataset, 
+            sampler, 
+            batch_size=self.batch_size, 
+            num_negatives=self.num_negatives
+        )
+        
+        model = SkipGramModel(vocab_size, self.dim, self.initial_lr)
+
+        corpus_size = np.memmap(self.bin_path, dtype=np.int32, mode='r').size
+        approx_pairs_per_epoch = corpus_size * (self.window_size * 2)
+        total_steps = max(1, (approx_pairs_per_epoch // self.batch_size) * self.epochs)
+        global_step = 0
+        min_lr = self.initial_lr * 0.0001 
+        steps_per_epoch = total_steps // self.epochs
+
+        print("Starting training...")
+        for epoch in range(self.epochs):
+            print(f"\n--- Epoch {epoch + 1}/{self.epochs} ---")
+            total_loss = 0
+            batches = 0
+            start_time = time.time()
+
+            for centers, contexts, negatives in dataloader:
+
+                progress = global_step / total_steps
+                model.learning_rate = max(min_lr, self.initial_lr * (1 - progress))
+
+                loss = model.train_step(centers, contexts, negatives)
+                
+                global_step += 1
+                total_loss += loss
+                batches += 1
+                
+                if batches % 1000 == 0:
+                    epoch_progress = (batches / steps_per_epoch) * 100
+                    epoch_progress = min(epoch_progress, 100.0)
+                    print(f"Progress: {epoch_progress:6.2f}% | Loss: {total_loss/batches:.4f} | LR: {model.learning_rate:.6f}")
+                    
+
+            elapsed = time.time() - start_time
+            print(f"Epoch {epoch + 1} finished in {elapsed:.2f}s | Final average loss: {total_loss/batches:.4f}")
+
+        np.save(self.embeddings_path, model.W_center)
+        print(f"Training finished, saved to: {self.embeddings_path}")
