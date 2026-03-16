@@ -18,6 +18,11 @@ class Tokenizer:
         return self.pattern.findall(text.lower())
 
     def build_vocab(self, text_stream: Iterable):
+        self.word2idx.clear()
+        self.idx2word.clear()
+        self.word_counts.clear()
+        self.vocab_size = 0
+        
         freq = Counter()
         for text in text_stream:
             freq.update(self._clean_and_split(text))
