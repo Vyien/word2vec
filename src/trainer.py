@@ -20,7 +20,8 @@ class Trainer:
         batch_size: int = 512,
         num_negatives: int = 5,
         window_size: int = 2,
-        negative_sampler_table_size: int = 10_000_000
+        negative_sampler_table_size: int = 10_000_000,
+        sample_threshold: float = 1e-3
     ):
 
         self.dim = dim
@@ -47,7 +48,7 @@ class Trainer:
         vocab_size = tokenizer.vocab_size
         word_counts = tokenizer.word_counts
         
-        dataset = MemmapDataset(self.bin_path, self.offsets_path, self.window_size)
+        dataset = MemmapDataset(self.bin_path, self.offsets_path, word_counts, self.window_size, self.sample_threshold)
         sampler = NegativeSampler(word_counts, self.negative_sampler_table_size)
         dataloader = DataLoader(
             dataset, 
