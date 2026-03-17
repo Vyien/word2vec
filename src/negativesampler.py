@@ -25,6 +25,9 @@ class NegativeSampler:
                 self.table[start_idx:end_index] = word_idx
                 start_idx = end_index
 
+        if start_idx < self.table_size:
+            self.table[start_idx:] = words[-1]
+
     def sample(self, num_samples: int) -> np.ndarray:
         random_indices = np.random.randint(0, self.table_size, size=num_samples)
         return self.table[random_indices]
