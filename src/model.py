@@ -8,7 +8,7 @@ class SkipGramModel:
         self.learning_rate = learning_rate
 
         self.W_center = (np.random.rand(vocab_size, embed_size) - 0.5) / embed_size
-        self.W_context = (np.random.rand(vocab_size, embed_size) - 0.5) / embed_size
+        self.W_context = np.zeros((vocab_size, embed_size))
 
     def _sigmoid(self, x):
         x = np.clip(x, -15, 15)
