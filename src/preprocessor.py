@@ -24,12 +24,17 @@ class Preprocessor:
     def preprocess(
         self, input_path: Path, output_path: Path, offsets_path: Path, vocab_path: Path
     ) -> None:
-        """Build vocabulary from input, then tokenize and write binary corpus with segment offsets."""
-        self.current_offset = 0
-        self.offsets = [0]
-
+        """Build vocabulary from input, then encode the corpus."""
         self.tokenizer.build_vocab(self._stream_lines(input_path))
         self.tokenizer.save_vocab(vocab_path)
+        self.encode_corpus(input_path, output_path, offsets_path)
+
+    def encode_corpus(
+        self, input_path: Path, output_path: Path, offsets_path: Path
+    ) -> None:
+        """Encode a corpus using vocabulary."""
+        self.current_offset = 0
+        self.offsets = [0]
 
         with open(output_path, "wb") as output_file:
             lines_buffer: list[str] = []
