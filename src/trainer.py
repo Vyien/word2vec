@@ -66,10 +66,8 @@ class Trainer:
         surviving_ratio = 0.25 
         approx_pairs_per_epoch = corpus_size * (self.window_size * 2) * surviving_ratio
         
-        total_steps = max(1, int((approx_pairs_per_epoch / self.batch_size) * self.epochs))
-        global_step = 0
+        estimated_batches_per_epoch = max(1, int(approx_pairs_per_epoch / self.batch_size))
         min_lr = self.initial_lr * 0.0001 
-        steps_per_epoch = max(1, total_steps // self.epochs)
 
         print("Starting training...")
         for epoch in range(self.epochs):
@@ -79,24 +77,27 @@ class Trainer:
             start_time = time.time()
 
             for centers, contexts, negatives in dataloader:
-
-                progress = min(1.0, global_step / total_steps)
+                batches += 1
+                
+                epoch_fraction = min(batches / estimated_batches_per_epoch, 1.0)
+                
+                progress = (epoch + epoch_fraction) / self.epochs
+                
+                progress = min(progress, 1.0)
+                
                 model.learning_rate = max(min_lr, self.initial_lr * (1 - progress))
 
                 loss = model.train_step(centers, contexts, negatives)
-                
-                global_step += 1
                 total_loss += loss
-                batches += 1
                 
                 if batches % 1000 == 0:
-                    epoch_progress = (batches / steps_per_epoch) * 100
-                    epoch_progress = min(epoch_progress, 100.0)
-                    print(f"Progress: {epoch_progress:6.2f}% | Loss: {total_loss/batches:.4f} | LR: {model.learning_rate:.6f}")
+                    percent_done = epoch_fraction * 100
+                    print(f"Progress: {percent_done:6.2f}% | Loss: {total_loss/batches:.4f} | LR: {model.learning_rate:.6f}")
                     
+            estimated_batches_per_epoch = batches
 
             elapsed = time.time() - start_time
-            print(f"Epoch {epoch + 1} finished in {elapsed:.2f}s | Final average loss: {total_loss/batches:.4f}")
+            print(f"Epoch {epoch + 1} finished in {elapsed:.2f}s | Final average loss: {total_loss/batches:.4f} | Total batches: {batches}")
 
         np.save(self.embeddings_path, model.W_center)
         print(f"Training finished, saved to: {self.embeddings_path}")
