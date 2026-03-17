@@ -21,7 +21,9 @@ class Trainer:
         num_negatives: int = 5,
         window_size: int = 2,
         negative_sampler_table_size: int = 10_000_000,
-        sample_threshold: float = 1e-3
+        sample_threshold: float = 1e-3,
+        val_bin_path: Path = None,
+        val_offsets_path: Path = None,
     ):
 
         self.dim = dim
@@ -39,6 +41,9 @@ class Trainer:
         self.negative_sampler_table_size = negative_sampler_table_size
 
         self.sample_threshold = sample_threshold
+
+        self.val_bin_path = val_bin_path
+        self.val_offsets_path = val_offsets_path
 
     def train(self):
         if not self.bin_path.exists():
@@ -60,6 +65,19 @@ class Trainer:
         )
         
         model = SkipGramModel(vocab_size, self.dim, self.initial_lr)
+
+        val_dataloader = None
+        if self.val_bin_path and self.val_bin_path.exists():
+            val_dataset = MemmapDataset(
+                self.val_bin_path, self.val_offsets_path,
+                word_counts, self.window_size,
+                self.sample_threshold, subsample=False
+            )
+            val_dataloader = DataLoader(
+                val_dataset, sampler,
+                batch_size=self.batch_size,
+                num_negatives=self.num_negatives
+            )
 
         corpus_size = np.memmap(self.bin_path, dtype=np.int32, mode='r').size
 
@@ -97,7 +115,16 @@ class Trainer:
             estimated_batches_per_epoch = batches
 
             elapsed = time.time() - start_time
-            print(f"Epoch {epoch + 1} finished in {elapsed:.2f}s | Final average loss: {total_loss/batches:.4f} | Total batches: {batches}")
+            print(f"Epoch {epoch + 1} finished in {elapsed:.2f}s | Train loss: {total_loss/batches:.4f} | Total batches: {batches}")
+
+            if val_dataloader:
+                val_loss = 0
+                val_batches = 0
+                for centers, contexts, negatives in val_dataloader:
+                    val_loss += model.compute_loss(centers, contexts, negatives)
+                    val_batches += 1
+                if val_batches > 0:
+                    print(f"Val loss: {val_loss/val_batches:.4f}")
 
         np.save(self.embeddings_path, model.W_center)
         print(f"Training finished, saved to: {self.embeddings_path}")

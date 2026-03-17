@@ -14,11 +14,9 @@ class SkipGramModel:
         x = np.clip(x, -15, 15)
         return 1.0 / (1.0 + np.exp(-x))
 
-    def train_step(
+    def forward(
         self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
     ):
-        batch_size = centers.shape[0]
-
         center_vectors = self.W_center[centers]
         context_vectors = self.W_context[contexts]
         negative_vectors = self.W_context[negatives]
@@ -28,20 +26,37 @@ class SkipGramModel:
 
         # Yes you gonna need it everytime you look at this: https://numpy.org/doc/stable/reference/generated/numpy.einsum.html
         # b - batch size
-        # e - embeding size
+        # e - embedding size
         # n - number of negatives
         scores_neg = np.einsum("be,bne->bn", center_vectors, negative_vectors)
         probs_neg = self._sigmoid(scores_neg)
 
         pos_loss = -np.log(probs_pos + 1e-10)
         neg_loss = -np.sum(np.log(1 - probs_neg + 1e-10), axis=1)
-        total_batch_loss = np.mean(pos_loss + neg_loss)
+        loss = np.mean(pos_loss + neg_loss)
 
-        error_pos = (probs_pos - 1).reshape(-1, 1)
-        error_neg = probs_neg
+        return {
+            'loss': loss,
+            'centers': centers,
+            'contexts': contexts,
+            'negatives': negatives,
+            'center_vectors': center_vectors,
+            'context_vectors': context_vectors,
+            'negative_vectors': negative_vectors,
+            'error_pos': (probs_pos - 1).reshape(-1, 1),
+            'error_neg': probs_neg,
+        }
+
+    def backward(self, cache: dict):
+        batch_size = cache['centers'].shape[0]
+
+        error_pos = cache['error_pos']
+        error_neg = cache['error_neg']
+        center_vectors = cache['center_vectors']
+        context_vectors = cache['context_vectors']
+        negative_vectors = cache['negative_vectors']
 
         grad_context = error_pos * center_vectors
-
         grad_negative = error_neg.reshape(batch_size, -1, 1) * center_vectors.reshape(
             batch_size, 1, -1
         )
@@ -49,13 +64,22 @@ class SkipGramModel:
         term_neg = np.einsum("bn,bne->be", error_neg, negative_vectors)
         grad_center = (error_pos * context_vectors) + term_neg
 
-        np.add.at(self.W_center, centers, -self.learning_rate * grad_center)
-        np.add.at(self.W_context, contexts, -self.learning_rate * grad_context)
-
+        np.add.at(self.W_center, cache['centers'], -self.learning_rate * grad_center)
+        np.add.at(self.W_context, cache['contexts'], -self.learning_rate * grad_context)
         np.add.at(
             self.W_context,
-            negatives.ravel(),
+            cache['negatives'].ravel(),
             -self.learning_rate * grad_negative.reshape(-1, self.embed_size),
         )
 
-        return total_batch_loss
+    def train_step(
+        self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
+    ):
+        cache = self.forward(centers, contexts, negatives)
+        self.backward(cache)
+        return cache['loss']
+
+    def compute_loss(
+        self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
+    ):
+        return self.forward(centers, contexts, negatives)['loss']

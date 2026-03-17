@@ -2,11 +2,12 @@ import numpy as np
 from pathlib import Path
 
 class MemmapDataset:
-    def __init__(self, bin_path: Path, offsets_path: Path, word_counts: dict[int, int], window_size: int = 2, sample_threshold: float = 1e-3):
+    def __init__(self, bin_path: Path, offsets_path: Path, word_counts: dict[int, int], window_size: int = 2, sample_threshold: float = 1e-3, subsample: bool = True):
         self.corpus = np.memmap(bin_path, dtype=np.int32, mode='r')
         self.offsets = np.load(offsets_path)
         self.window_size = window_size
         self.word_counts = word_counts
+        self.subsample = subsample
 
         total_words = sum(word_counts.values())
 
@@ -27,9 +28,13 @@ class MemmapDataset:
             end_idx = self.offsets[p_idx + 1]
 
             segment = self.corpus[start_idx:end_idx]
-            rands = np.random.rand(len(segment))
-            drop_mask = rands < self.drop_probs[segment]
-            surviving_words = segment[~drop_mask]
+
+            if self.subsample:
+                rands = np.random.rand(len(segment))
+                drop_mask = rands < self.drop_probs[segment]
+                surviving_words = segment[~drop_mask]
+            else:
+                surviving_words = segment
 
             for i_idx, center_word in enumerate(surviving_words):
                 actual_window = np.random.randint(1, self.window_size + 1)
