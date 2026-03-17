@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 import json
 
+
 class Tokenizer:
     def __init__(self, min_count: int = 5, pattern: str = r"[a-z0-9]+"):
         self.pattern = re.compile(pattern)
@@ -22,7 +23,7 @@ class Tokenizer:
         self.idx2word.clear()
         self.word_counts.clear()
         self.vocab_size = 0
-        
+
         freq = Counter()
         for text in text_stream:
             freq.update(self._clean_and_split(text))
@@ -50,7 +51,7 @@ class Tokenizer:
             "vocab_size": self.vocab_size,
             "word2idx": self.word2idx,
             "idx2word": self.idx2word,
-            "word_counts": self.word_counts
+            "word_counts": self.word_counts,
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)

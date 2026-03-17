@@ -14,9 +14,7 @@ class SkipGramModel:
         x = np.clip(x, -15, 15)
         return 1.0 / (1.0 + np.exp(-x))
 
-    def forward(
-        self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
-    ):
+    def forward(self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray):
         center_vectors = self.W_center[centers]
         context_vectors = self.W_context[contexts]
         negative_vectors = self.W_context[negatives]
@@ -36,25 +34,25 @@ class SkipGramModel:
         loss = np.mean(pos_loss + neg_loss)
 
         return {
-            'loss': loss,
-            'centers': centers,
-            'contexts': contexts,
-            'negatives': negatives,
-            'center_vectors': center_vectors,
-            'context_vectors': context_vectors,
-            'negative_vectors': negative_vectors,
-            'error_pos': (probs_pos - 1).reshape(-1, 1),
-            'error_neg': probs_neg,
+            "loss": loss,
+            "centers": centers,
+            "contexts": contexts,
+            "negatives": negatives,
+            "center_vectors": center_vectors,
+            "context_vectors": context_vectors,
+            "negative_vectors": negative_vectors,
+            "error_pos": (probs_pos - 1).reshape(-1, 1),
+            "error_neg": probs_neg,
         }
 
     def backward(self, cache: dict):
-        batch_size = cache['centers'].shape[0]
+        batch_size = cache["centers"].shape[0]
 
-        error_pos = cache['error_pos']
-        error_neg = cache['error_neg']
-        center_vectors = cache['center_vectors']
-        context_vectors = cache['context_vectors']
-        negative_vectors = cache['negative_vectors']
+        error_pos = cache["error_pos"]
+        error_neg = cache["error_neg"]
+        center_vectors = cache["center_vectors"]
+        context_vectors = cache["context_vectors"]
+        negative_vectors = cache["negative_vectors"]
 
         grad_context = error_pos * center_vectors
         grad_negative = error_neg.reshape(batch_size, -1, 1) * center_vectors.reshape(
@@ -64,11 +62,11 @@ class SkipGramModel:
         term_neg = np.einsum("bn,bne->be", error_neg, negative_vectors)
         grad_center = (error_pos * context_vectors) + term_neg
 
-        np.add.at(self.W_center, cache['centers'], -self.learning_rate * grad_center)
-        np.add.at(self.W_context, cache['contexts'], -self.learning_rate * grad_context)
+        np.add.at(self.W_center, cache["centers"], -self.learning_rate * grad_center)
+        np.add.at(self.W_context, cache["contexts"], -self.learning_rate * grad_context)
         np.add.at(
             self.W_context,
-            cache['negatives'].ravel(),
+            cache["negatives"].ravel(),
             -self.learning_rate * grad_negative.reshape(-1, self.embed_size),
         )
 
@@ -77,9 +75,9 @@ class SkipGramModel:
     ):
         cache = self.forward(centers, contexts, negatives)
         self.backward(cache)
-        return cache['loss']
+        return cache["loss"]
 
     def compute_loss(
         self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
     ):
-        return self.forward(centers, contexts, negatives)['loss']
+        return self.forward(centers, contexts, negatives)["loss"]

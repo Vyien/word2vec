@@ -1,9 +1,18 @@
 import numpy as np
 from pathlib import Path
 
+
 class MemmapDataset:
-    def __init__(self, bin_path: Path, offsets_path: Path, word_counts: dict[int, int], window_size: int = 2, sample_threshold: float = 1e-3, subsample: bool = True):
-        self.corpus = np.memmap(bin_path, dtype=np.int32, mode='r')
+    def __init__(
+        self,
+        bin_path: Path,
+        offsets_path: Path,
+        word_counts: dict[int, int],
+        window_size: int = 2,
+        sample_threshold: float = 1e-3,
+        subsample: bool = True,
+    ):
+        self.corpus = np.memmap(bin_path, dtype=np.int32, mode="r")
         self.offsets = np.load(offsets_path)
         self.window_size = window_size
         self.word_counts = word_counts
@@ -17,8 +26,10 @@ class MemmapDataset:
             frequencies[word_id] = count / total_words
 
         with np.errstate(divide="ignore", invalid="ignore"):
-            keep_probs = (np.sqrt(sample_threshold / frequencies) + sample_threshold / frequencies)
-        
+            keep_probs = (
+                np.sqrt(sample_threshold / frequencies) + sample_threshold / frequencies
+            )
+
         keep_probs[frequencies == 0] = 1.0
         self.drop_probs = 1.0 - np.clip(keep_probs, 0.0, 1.0)
 

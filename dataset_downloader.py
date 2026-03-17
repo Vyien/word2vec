@@ -3,9 +3,12 @@ import requests
 import zipfile
 import os
 
-KAGGLE_DATASET_URL = "https://www.kaggle.com/api/v1/datasets/download/vadimkurochkin/wikitext-103"
+KAGGLE_DATASET_URL = (
+    "https://www.kaggle.com/api/v1/datasets/download/vadimkurochkin/wikitext-103"
+)
 OUTPUT_DIR = Path("./data")
 ARCHIVE_NAME = "wikitext-103.zip"
+
 
 def download_file(url: str, destination: Path) -> None:
     print("Downloading dataset...")
@@ -38,6 +41,7 @@ def main() -> None:
     extract_archive(archive_path, OUTPUT_DIR)
 
     os.remove(archive_path)
+
 
 if __name__ == "__main__":
     main()

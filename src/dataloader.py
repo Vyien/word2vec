@@ -1,5 +1,5 @@
 import numpy as np
-from _collections_abc import Iterable
+from collections.abc import Iterable
 from negativesampler import NegativeSampler
 
 

@@ -3,6 +3,7 @@ from tokenizer import Tokenizer
 
 from pathlib import Path
 
+
 class Preprocessor:
     def __init__(self, tokenizer: Tokenizer, chunk_size: int):
         self.tokenizer = tokenizer
@@ -10,12 +11,14 @@ class Preprocessor:
 
         self.current_offset = 0
         self.offsets = [0]
-    
-    def preprocess(self, input_path: Path, output_path: Path, offsets_path: Path, vocab_path: Path):
+
+    def preprocess(
+        self, input_path: Path, output_path: Path, offsets_path: Path, vocab_path: Path
+    ):
         self.tokenizer.build_vocab(self._stream_lines(input_path))
         self.tokenizer.save_vocab(vocab_path)
 
-        with open(output_path, 'wb') as output_file:
+        with open(output_path, "wb") as output_file:
             lines_buffer = []
             for line in self._stream_lines(input_path):
                 lines_buffer.append(line)
@@ -23,20 +26,21 @@ class Preprocessor:
                 if len(lines_buffer) >= self.chunk_size:
                     self._flush_buffer(lines_buffer, output_file)
                     lines_buffer = []
-            
+
             if lines_buffer:
                 self._flush_buffer(lines_buffer, output_file)
 
         np.save(offsets_path, np.array(self.offsets, dtype=np.int64))
 
     def _stream_lines(self, path: Path):
-        with open(path, 'r') as f:
+        with open(path, "r") as f:
             for line in f:
                 line = line.strip()
-                if line and not line.startswith('='): #TODO: Make some universal regex here, not hardcoded
+                if line and not line.startswith(
+                    "="
+                ):  # TODO: Make some universal regex here, not hardcoded
                     yield line
 
-    
     def _flush_buffer(self, lines: list[str], file):
         encoded_lines = [self.tokenizer.encode(line) for line in lines]
 
