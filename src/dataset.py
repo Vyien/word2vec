@@ -23,7 +23,10 @@ class MemmapDataset:
         self.drop_probs = 1.0 - np.clip(keep_probs, 0.0, 1.0)
 
     def __iter__(self):
-        for p_idx in range(len(self.offsets) - 1):
+        num_segments = len(self.offsets) - 1
+        segment_order = np.random.permutation(num_segments)
+
+        for p_idx in segment_order:
             start_idx = self.offsets[p_idx]
             end_idx = self.offsets[p_idx + 1]
 
