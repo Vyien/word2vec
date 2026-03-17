@@ -38,6 +38,8 @@ class Trainer:
         self.window_size = window_size
         self.negative_sampler_table_size = negative_sampler_table_size
 
+        self.sample_threshold = sample_threshold
+
     def train(self):
         if not self.bin_path.exists():
             raise FileNotFoundError(f"Missing file {self.bin_path}. Frist run preprocessor")
@@ -60,11 +62,14 @@ class Trainer:
         model = SkipGramModel(vocab_size, self.dim, self.initial_lr)
 
         corpus_size = np.memmap(self.bin_path, dtype=np.int32, mode='r').size
-        approx_pairs_per_epoch = corpus_size * (self.window_size * 2)
-        total_steps = max(1, (approx_pairs_per_epoch // self.batch_size) * self.epochs)
+
+        surviving_ratio = 0.25 
+        approx_pairs_per_epoch = corpus_size * (self.window_size * 2) * surviving_ratio
+        
+        total_steps = max(1, int((approx_pairs_per_epoch / self.batch_size) * self.epochs))
         global_step = 0
         min_lr = self.initial_lr * 0.0001 
-        steps_per_epoch = total_steps // self.epochs
+        steps_per_epoch = max(1, total_steps // self.epochs)
 
         print("Starting training...")
         for epoch in range(self.epochs):
@@ -75,7 +80,7 @@ class Trainer:
 
             for centers, contexts, negatives in dataloader:
 
-                progress = global_step / total_steps
+                progress = min(1.0, global_step / total_steps)
                 model.learning_rate = max(min_lr, self.initial_lr * (1 - progress))
 
                 loss = model.train_step(centers, contexts, negatives)
