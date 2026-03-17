@@ -5,8 +5,8 @@ from pathlib import Path
 import json
 
 class Tokenizer:
-    def __init__(self, min_count: int = 5):
-        self.pattern = re.compile(r"[a-z0-9]+")
+    def __init__(self, min_count: int = 5, pattern: str = r"[a-z0-9]+"):
+        self.pattern = re.compile(pattern)
         self.min_count = min_count
 
         self.word2idx: dict[str, int] = {}
@@ -40,8 +40,12 @@ class Tokenizer:
         words = self._clean_and_split(text)
         return [self.word2idx[word] for word in words if word in self.word2idx]
 
+    def decode(self, indices: list[int]) -> list[str]:
+        return [self.idx2word[idx] for idx in indices if idx in self.idx2word]
+
     def save_vocab(self, path: Path):
         data = {
+            "pattern": self.pattern.pattern,
             "min_count": self.min_count,
             "vocab_size": self.vocab_size,
             "word2idx": self.word2idx,
@@ -54,6 +58,7 @@ class Tokenizer:
     def load_vocab(self, path: Path):
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+            self.pattern = re.compile(data.get("pattern", r"[a-z0-9]+"))
             self.min_count = data["min_count"]
             self.vocab_size = data["vocab_size"]
             self.word2idx = data["word2idx"]
