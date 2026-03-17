@@ -193,6 +193,7 @@ class Trainer:
             csv_file.close()
 
         path = str(self.embeddings_path)
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         np.save(f"{path}_center", model.W_center)
         np.save(f"{path}_context", model.W_context)
         np.save(f"{path}_combined", (model.W_center + model.W_context) / 2)
