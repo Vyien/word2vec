@@ -1,24 +1,32 @@
 import numpy as np
 from collections.abc import Iterable
+from typing import Generator
+
 from negativesampler import NegativeSampler
 
 
 class DataLoader:
+    """Yield training batches with negative samples for word + context pairs."""
+
     def __init__(
         self,
-        dataset: Iterable,
+        dataset: Iterable[tuple[int, int]],
         negative_sampler: NegativeSampler,
         batch_size: int = 512,
         num_negatives: int = 5,
-    ):
+    ) -> None:
+        """Initalize the dataloader."""
         self.dataset = dataset
         self.negative_sampler = negative_sampler
         self.batch_size = batch_size
         self.num_negatives = num_negatives
 
-    def __iter__(self):
-        centers = []
-        contexts = []
+    def __iter__(
+        self,
+    ) -> Generator[tuple[np.ndarray, np.ndarray, np.ndarray], None, None]:
+        """Iterate over the dataset and yield batches of centers, contexts and neagtives"""
+        centers: list[int] = []
+        contexts: list[int] = []
 
         for center_word, context_word in self.dataset:
             centers.append(center_word)
