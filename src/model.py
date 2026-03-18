@@ -13,10 +13,9 @@ class SkipGramModel:
         self.W_center = (np.random.rand(vocab_size, embed_size) - 0.5) / embed_size
         self.W_context = np.zeros((vocab_size, embed_size))
 
-    def _sigmoid(self, x, clip_size: int = 30):
+    def _sigmoid(self, x):
         """Computes  sigmoid function."""
-        x = np.clip(x, -clip_size, clip_size)
-        return 1.0 / (1.0 + np.exp(-x))
+        return np.where(x >= 0, 1 / (1 + np.exp(-x)), np.exp(x) / (1 + np.exp(x)))
 
     def forward(self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray):
         """Performs a forward pass to compute scores and loss for the batch."""
