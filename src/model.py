@@ -3,6 +3,7 @@ import numpy as np
 
 class SkipGramModel:
     """Skip-gram model with Negative Sampling."""
+
     def __init__(self, vocab_size: int, embed_size: int, learning_rate: float):
         """Initializes the model architecture and embedding matrices."""
         self.vocab_size = vocab_size
