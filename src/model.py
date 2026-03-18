@@ -2,7 +2,9 @@ import numpy as np
 
 
 class SkipGramModel:
+    """Skip-gram model with Negative Sampling."""
     def __init__(self, vocab_size: int, embed_size: int, learning_rate: float):
+        """Initializes the model architecture and embedding matrices."""
         self.vocab_size = vocab_size
         self.embed_size = embed_size
         self.learning_rate = learning_rate
@@ -10,11 +12,13 @@ class SkipGramModel:
         self.W_center = (np.random.rand(vocab_size, embed_size) - 0.5) / embed_size
         self.W_context = np.zeros((vocab_size, embed_size))
 
-    def _sigmoid(self, x):
-        x = np.clip(x, -15, 15)
+    def _sigmoid(self, x, clip_size: int = 30):
+        """Computes  sigmoid function."""
+        x = np.clip(x, -clip_size, clip_size)
         return 1.0 / (1.0 + np.exp(-x))
 
     def forward(self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray):
+        """Performs a forward pass to compute scores and loss for the batch."""
         center_vectors = self.W_center[centers]
         context_vectors = self.W_context[contexts]
         negative_vectors = self.W_context[negatives]
@@ -46,6 +50,7 @@ class SkipGramModel:
         }
 
     def backward(self, cache: dict):
+        """Calculates gradients and performs in-place step."""
         batch_size = cache["centers"].shape[0]
 
         error_pos = cache["error_pos"]
@@ -73,6 +78,7 @@ class SkipGramModel:
     def train_step(
         self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
     ):
+        """Executes a single forward-backward pass over a batch."""
         cache = self.forward(centers, contexts, negatives)
         self.backward(cache)
         return cache["loss"]
@@ -80,4 +86,5 @@ class SkipGramModel:
     def compute_loss(
         self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray
     ):
+        """Computes the loss for a batch without updating any gradients."""
         return self.forward(centers, contexts, negatives)["loss"]
