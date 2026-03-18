@@ -4,7 +4,10 @@ from tokenizer import Tokenizer
 
 
 class Inference:
+    """Handles querying for similar words or analogies."""
+
     def __init__(self, embeddings_path: Path, vocab_path: Path):
+        """Initializes the tokenizer and loa embeddings."""
         self.tokenizer = Tokenizer()
         self.tokenizer.load_vocab(vocab_path)
 
@@ -14,12 +17,14 @@ class Inference:
         self.embeddings = weights / (norm + 1e-9)
 
     def get_vector(self, word: str):
+        """Returns the embedding vector for a given word."""
         idx = self.tokenizer.word2idx.get(word)
         if idx is None:
             return None
         return self.embeddings[idx]
 
     def most_similar(self, word: str, top_k: int = 5):
+        """Finds the most similar words to a given word."""
         v = self.get_vector(word)
         if v is None:
             return f"Word '{word}' doesn't exist in the dictionary"
@@ -40,6 +45,7 @@ class Inference:
         return results
 
     def analogy(self, a: str, b: str, c: str, top_k: int = 5):
+        """Solves word analogies in the form of a + b - c = X."""
         va = self.get_vector(a)
         vb = self.get_vector(b)
         vc = self.get_vector(c)
@@ -47,7 +53,7 @@ class Inference:
         if va is None or vb is None or vc is None:
             return "One of the words does not exist in the vocabulary!"
 
-        target_v = vc + (vb - va)
+        target_v = va + vb - vc
 
         target_v /= np.linalg.norm(target_v) + 1e-9
 
