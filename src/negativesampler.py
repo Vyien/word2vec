@@ -2,6 +2,8 @@ import numpy as np
 
 
 class NegativeSampler:
+    """Generate samples of negatvie words based on their frequency."""
+
     def __init__(
         self, word_counts: dict[int, int], table_size: int, power: float = 0.75
     ):
@@ -11,6 +13,7 @@ class NegativeSampler:
         self._build_table(word_counts)
 
     def _build_table(self, word_counts: dict[int, int]):
+        """Construct a lookup table for sampling using frequencies."""
         words = np.array(list(word_counts.keys()))
         counts = np.array(list(word_counts.values()))
 
@@ -29,5 +32,6 @@ class NegativeSampler:
             self.table[start_idx:] = words[-1]
 
     def sample(self, num_samples: int) -> np.ndarray:
+        """Draw an array of negative words from the table."""
         random_indices = np.random.randint(0, self.table_size, size=num_samples)
         return self.table[random_indices]
