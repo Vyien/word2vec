@@ -1,8 +1,11 @@
 import numpy as np
 from pathlib import Path
+from typing import Generator
 
 
 class MemmapDataset:
+    """Read a binary file and yield center + context pairs."""
+
     def __init__(
         self,
         bin_path: Path,
@@ -11,7 +14,8 @@ class MemmapDataset:
         window_size: int = 2,
         sample_threshold: float = 1e-3,
         subsample: bool = True,
-    ):
+    ) -> None:
+        """Initalize the MemmamDataset object."""
         self.corpus = np.memmap(bin_path, dtype=np.int32, mode="r")
         self.offsets = np.load(offsets_path)
         self.window_size = window_size
@@ -33,7 +37,8 @@ class MemmapDataset:
         keep_probs[frequencies == 0] = 1.0
         self.drop_probs = 1.0 - np.clip(keep_probs, 0.0, 1.0)
 
-    def __iter__(self):
+    def __iter__(self) -> Generator[tuple[int, int], None, None]:
+        """Yield pairs of center and context words ids."""
         num_segments = len(self.offsets) - 1
         segment_order = np.random.permutation(num_segments)
 
