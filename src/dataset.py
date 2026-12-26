@@ -15,7 +15,7 @@ class MemmapDataset:
         sample_threshold: float = 1e-3,
         subsample: bool = True,
     ) -> None:
-        """Initalize the MemmamDataset object."""
+        """Initialize the MemmapDataset object."""
         self.corpus = np.memmap(bin_path, dtype=np.int32, mode="r")
         self.offsets = np.load(offsets_path)
         self.window_size = window_size

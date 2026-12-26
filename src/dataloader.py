@@ -15,7 +15,7 @@ class DataLoader:
         batch_size: int = 512,
         num_negatives: int = 5,
     ) -> None:
-        """Initalize the dataloader."""
+        """Initialize the dataloader."""
         self.dataset = dataset
         self.negative_sampler = negative_sampler
         self.batch_size = batch_size
@@ -24,7 +24,7 @@ class DataLoader:
     def __iter__(
         self,
     ) -> Generator[tuple[np.ndarray, np.ndarray, np.ndarray], None, None]:
-        """Iterate over the dataset and yield batches of centers, contexts and neagtives"""
+        """Iterate over the dataset and yield batches of centers, contexts and negatives"""
         centers: list[int] = []
         contexts: list[int] = []
 

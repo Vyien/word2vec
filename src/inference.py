@@ -7,7 +7,7 @@ class Inference:
     """Handles querying for similar words or analogies."""
 
     def __init__(self, embeddings_path: Path, vocab_path: Path):
-        """Initializes the tokenizer and loa embeddings."""
+        """Initializes the tokenizer and loads embeddings."""
         self.tokenizer = Tokenizer()
         self.tokenizer.load_vocab(vocab_path)
 

@@ -14,7 +14,7 @@ class SkipGramModel:
         self.W_context = np.zeros((vocab_size, embed_size))
 
     def _sigmoid(self, x):
-        """Computes  sigmoid function."""
+        """Computes the sigmoid function."""
         return np.where(x >= 0, 1 / (1 + np.exp(-x)), np.exp(x) / (1 + np.exp(x)))
 
     def forward(self, centers: np.ndarray, contexts: np.ndarray, negatives: np.ndarray):

@@ -2,7 +2,7 @@ import numpy as np
 
 
 class NegativeSampler:
-    """Generate samples of negatvie words based on their frequency."""
+    """Generate samples of negative words based on their frequency."""
 
     def __init__(
         self, word_counts: dict[int, int], table_size: int, power: float = 0.75
